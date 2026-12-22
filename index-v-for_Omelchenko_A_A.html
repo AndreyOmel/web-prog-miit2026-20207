@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Вариант 12. Дерево папок и файлов: рекурсивный v-for</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 900px; margin: 20px auto; padding: 0 16px; line-height: 1.45; }
+    .row { display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; }
+    .tree, .tree ul { list-style: none; padding-left: 22px; margin: 2px 0; }
+    .tree { padding-left: 0; }
+    .folder { cursor: pointer; color: #1a3e8c; font-weight: bold; user-select: none; padding: 2px 0; }
+    .folder:hover { text-decoration: underline; }
+    .file { color: #222; padding: 2px 0 2px 16px; }
+    .cnt { color: #777; font-weight: normal; font-size: 13px; }
+    .panel { background: #f4f4f4; border: 1px solid #bbb; padding: 8px 12px; min-width: 220px; }
+    button { font-size: 14px; padding: 4px 10px; margin-right: 6px; cursor: pointer; }
+    code { background: #eee; padding: 0 3px; }
+  </style>
+</head>
+<body>
+  <script src="vue.global.js"></script>
+
+  <div id="app">
+    <h1>Дерево папок и файлов: рекурсивный v-for</h1>
+
+    <div class="row">
+      <div>
+        <p>
+          <button @click="setAll(true)">Раскрыть всё</button>
+          <button @click="setAll(false)">Свернуть всё</button>
+        </p>
+        <ul class="tree">
+          <tree-node v-for="node in tree" :key="node.name" :node="node"></tree-node>
+        </ul>
+      </div>
+      <div class="panel">
+        <b>Раскрытые папки (isOpen = true):</b>
+        <ul>
+          <li v-for="name in openFolders" :key="name">{{ name }}</li>
+          <li v-if="openFolders.length === 0"><i>нет</i></li>
+        </ul>
+        <p>Всего папок: {{ folderCount }}, файлов: {{ fileCount }}</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const { createApp } = Vue;
+
+    const app = createApp({
+      data() {
+        return {
+          tree: [
+            { name: 'Курс Web-программирование', isOpen: true, children: [
+              { name: 'Задание 03', isOpen: false, children: [
+                { name: 'index_Omelchenko_A_A.html', size: '18 КБ' },
+                { name: 'vue.global.js', size: '519 КБ' }
+              ] },
+              { name: 'Задание 04', isOpen: false, children: [
+                { name: 'index-v-for_Omelchenko_A_A.html', size: '6 КБ' },
+                { name: 'index-watches_Omelchenko_A_A.html', size: '7 КБ' },
+                { name: 'index-hooks_Omelchenko_A_A.html', size: '8 КБ' }
+              ] },
+              { name: 'программа курса.txt', size: '2 КБ' }
+            ] },
+            { name: 'Личные заметки', isOpen: false, children: [
+              { name: 'Папка с черновиками', isOpen: false, children: [
+                { name: 'черновик_1.txt', size: '1 КБ' },
+                { name: 'черновик_2.txt', size: '1 КБ' }
+              ] },
+              { name: 'todo.txt', size: '1 КБ' }
+            ] },
+            { name: 'README.txt', size: '1 КБ' }
+          ]
+        };
+      },
+      computed: {
+        // собираем все папки с isOpen = true (рекурсивный обход данных)
+        openFolders() {
+          const res = [];
+          const walk = (list) => list.forEach(n => {
+            if (n.children) {
+              if (n.isOpen) res.push(n.name);
+              walk(n.children);
+            }
+          });
+          walk(this.tree);
+          return res;
+        },
+        folderCount() { return this.count(this.tree, true); },
+        fileCount() { return this.count(this.tree, false); }
+      },
+      methods: {
+        count(list, folders) {
+          let c = 0;
+          list.forEach(n => {
+            if (n.children) { if (folders) c++; c += this.count(n.children, folders); }
+            else if (!folders) c++;
+          });
+          return c;
+        },
+        setAll(open) {
+          const walk = (list) => list.forEach(n => {
+            if (n.children) { n.isOpen = open; walk(n.children); }
+          });
+          walk(this.tree);
+        }
+      }
+    });
+
+    // рекурсивный компонент: папка – раскрываемый узел, файл – лист дерева
+    app.component('tree-node', {
+      props: ['node'],
+      template: `
+        <li>
+          <div v-if="node.children" class="folder" @click="node.isOpen = !node.isOpen">
+            {{ node.isOpen ? '▼' : '▶' }} папка «{{ node.name }}» <span class="cnt">({{ node.children.length }})</span>
+          </div>
+          <div v-else class="file">файл «{{ node.name }}» <span class="cnt">{{ node.size }}</span></div>
+          <ul v-if="node.children && node.isOpen">
+            <tree-node v-for="child in node.children" :key="child.name" :node="child"></tree-node>
+          </ul>
+        </li>`
+    });
+
+    app.mount('#app');
+  </script>
+</body>
+</html>
