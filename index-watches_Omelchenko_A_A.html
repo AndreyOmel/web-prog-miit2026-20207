@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Вариант 12. Список с командами #редактировать# и #вводить#: watch</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 900px; margin: 20px auto; padding: 0 16px; line-height: 1.45; }
+    .row { display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; }
+    .box { min-width: 320px; flex: 1; }
+    input[type=text] { width: 100%; box-sizing: border-box; font-size: 16px; padding: 6px; }
+    select { font-size: 16px; min-width: 300px; }
+    .log { background: #f4f4f4; border: 1px solid #bbb; padding: 8px; min-height: 150px;
+           font-family: Consolas, monospace; font-size: 13px; white-space: pre-wrap; }
+    .mode { font-weight: bold; color: #1a3e8c; }
+    code { background: #eee; padding: 0 3px; }
+  </style>
+</head>
+<body>
+  <script src="vue.global.js"></script>
+
+  <div id="app">
+    <h1>Список с командами: наблюдатели (watch)</h1>
+
+    <div class="row">
+      <div class="box">
+        <p>Режим: <span class="mode">{{ mode === 'add' ? 'ввод (статический список)' : 'редактирование (select)' }}</span></p>
+
+        <ul v-if="mode === 'add'">
+          <li v-for="(item, i) in items" :key="i">{{ item }}</li>
+        </ul>
+        <select v-else v-model.number="selected" size="6">
+          <option v-for="(item, i) in items" :key="i" :value="i">{{ item }}</option>
+        </select>
+
+        <p>
+          <label>Текст позиции или команда:<br>
+            <input type="text" v-model="inputText" @keydown.ctrl.enter="save"
+                   placeholder="введите текст и нажмите Ctrl + Enter">
+          </label>
+        </p>
+        <p>Позиций в списке: {{ items.length }}</p>
+      </div>
+
+      <div class="box">
+        <h3>Журнал наблюдателей</h3>
+        <div class="log">{{ log.join('\n') }}</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const { createApp } = Vue;
+
+    const CMD_EDIT = '#редактировать#';
+    const CMD_ADD = '#вводить#';
+
+    createApp({
+      data() {
+        return {
+          items: ['Купить молоко', 'Прочитать главу о Vue', 'Сдать лабораторную работу', 'Проверить ссылки в отчёте'],
+          mode: 'add',       // add – статический список, edit – select
+          inputText: '',
+          selected: 0,
+          log: []
+        };
+      },
+      watch: {
+        // наблюдатель за полем ввода: распознаёт команды
+        inputText(newVal, oldVal) {
+          const cmd = newVal.trim();
+          if (cmd === CMD_EDIT && this.mode !== 'edit') {
+            this.mode = 'edit';
+            this.selected = 0;
+            this.inputText = this.items.length ? this.items[0] : '';
+            this.addLog('watch(inputText): команда «' + CMD_EDIT + '» – список заменён на select');
+          } else if (cmd === CMD_ADD && this.mode !== 'add') {
+            this.mode = 'add';
+            this.inputText = '';
+            this.addLog('watch(inputText): команда «' + CMD_ADD + '» – список снова статический');
+          }
+        },
+        // наблюдатель за выбором в select: переносит текст позиции в поле
+        selected(newIdx) {
+          if (this.mode === 'edit' && this.items[newIdx] !== undefined) {
+            this.inputText = this.items[newIdx];
+            this.addLog('watch(selected): выбрана позиция ' + (newIdx + 1) + ', текст перенесён в поле');
+          }
+        },
+        // глубокий наблюдатель за массивом позиций
+        items: {
+          deep: true,
+          handler(list) {
+            this.addLog('watch(items, deep): список изменён, позиций: ' + list.length);
+          }
+        }
+      },
+      methods: {
+        addLog(msg) {
+          this.log.push(new Date().toLocaleTimeString('ru-RU') + '  ' + msg);
+        },
+        save() {
+          const text = this.inputText.trim();
+          if (!text || text === CMD_EDIT || text === CMD_ADD) return;
+          if (this.mode === 'edit') {
+            this.items.splice(this.selected, 1, text);
+          } else {
+            this.items.push(text);
+            this.inputText = '';
+          }
+        }
+      },
+      mounted() {
+        this.addLog('mounted: список выведен в статическом режиме');
+      }
+    }).mount('#app');
+  </script>
+</body>
+</html>

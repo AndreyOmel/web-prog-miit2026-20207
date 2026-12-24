@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Вариант 12. Модальная форма: витки mounted и beforeUnmount, захват фокуса</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 900px; margin: 20px auto; padding: 0 16px; line-height: 1.45; }
+    button { font-size: 15px; padding: 6px 14px; margin: 4px 6px 4px 0; cursor: pointer; }
+    .log { background: #f4f4f4; border: 1px solid #bbb; padding: 8px; min-height: 140px;
+           font-family: Consolas, monospace; font-size: 13px; white-space: pre-wrap; }
+    .overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.45); display: flex;
+               align-items: center; justify-content: center; z-index: 10; }
+    .modal { background: #fff; border-radius: 8px; padding: 18px 24px; width: 380px;
+             box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35); }
+    .modal label { display: block; margin-top: 10px; }
+    .modal input { width: 100%; box-sizing: border-box; padding: 6px; margin-top: 4px; font-size: 15px; }
+    .modal .sent { color: #006400; margin-top: 8px; }
+    code { background: #eee; padding: 0 3px; }
+  </style>
+</head>
+<body>
+  <script src="vue.global.js"></script>
+
+  <div id="app">
+    <h1>Модальная форма: захват фокуса (Focus Trap)</h1>
+
+    <p>
+      <button ref="btnReg" @click="openModal('Регистрация', $event)">Регистрация</button>
+      <button ref="btnFeed" @click="openModal('Обратная связь', $event)">Обратная связь</button>
+    </p>
+
+    <h3>Журнал событий</h3>
+    <div class="log">{{ log.join('\n') }}</div>
+
+    <modal-form v-if="isOpen" :title="modalTitle" :opener="trigger"
+                @log="addLog" @close="closeModal"></modal-form>
+  </div>
+
+  <script>
+    const { createApp } = Vue;
+
+    function describe(el) {
+      if (!el) return 'нет';
+      if (el === document.body) return 'документ (body)';
+      const text = (el.textContent || '').trim();
+      return el.tagName.toLowerCase() + (text ? ' «' + text + '»' : '') + (el.placeholder ? ' (поле «' + el.placeholder + '»)' : '');
+    }
+
+    const app = createApp({
+      data() {
+        return { isOpen: false, modalTitle: '', trigger: null, log: [] };
+      },
+      methods: {
+        addLog(msg) {
+          this.log.push(new Date().toLocaleTimeString('ru-RU') + '  ' + msg);
+        },
+        openModal(title, ev) {
+          // запоминаем кнопку-инициатор до открытия окна: на неё вернётся фокус
+          this.trigger = ev.currentTarget;
+          this.modalTitle = title;
+          this.isOpen = true;
+          this.addLog('Открыто окно «' + title + '». Инициатор: ' + describe(this.trigger));
+        },
+        closeModal() {
+          this.isOpen = false;
+          this.addLog('Окно закрыто: компонент уничтожается (v-if = false)');
+        }
+      },
+      mounted() {
+        this.addLog('mounted родителя: кнопки отрисованы, окна ещё нет');
+      }
+    });
+
+    app.component('modal-form', {
+      props: ['title', 'opener'],
+      emits: ['log', 'close'],
+      data() {
+        return { form: { surname: '', name: '', note: '' }, sent: '' };
+      },
+      template: `
+        <div class="overlay" @keydown.esc="$emit('close')" @keydown="trap" @mousedown.self.prevent>
+          <div class="modal" role="dialog" aria-modal="true" :aria-label="title">
+            <h2>{{ title }}</h2>
+            <label>Фамилия:
+              <input ref="first" type="text" v-model="form.surname" placeholder="Иванов">
+            </label>
+            <label>Имя:
+              <input type="text" v-model="form.name" placeholder="Иван">
+            </label>
+            <label>Комментарий:
+              <input type="text" v-model="form.note" placeholder="Текст сообщения">
+            </label>
+            <p>
+              <button @click="submit">Отправить</button>
+              <button @click="$emit('close')">Отмена</button>
+            </p>
+            <p class="sent" v-if="sent">{{ sent }}</p>
+          </div>
+        </div>`,
+      methods: {
+        // Focus Trap: Tab и Shift+Tab не выпускают фокус из окна
+        trap(e) {
+          if (e.key !== 'Tab') return;
+          const items = this.$el.querySelectorAll('input, button');
+          const first = items[0];
+          const last = items[items.length - 1];
+          if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+          else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+        },
+        submit() {
+          this.sent = 'Отправлено: ' + (this.form.surname || '(без фамилии)') + ' ' + (this.form.name || '');
+          this.$emit('log', 'Нажата кнопка «Отправить»: данные переданы, окно закрывается');
+          this.$emit('close');
+        }
+      },
+      mounted() {
+        // виток mounted: окно уже есть в DOM, фокус ставим на первое поле через $refs
+        this.$refs.first.focus();
+        const ok = document.activeElement === this.$refs.first;
+        this.$emit('log', 'mounted окна: $refs.first.focus(), фокус на поле «Фамилия»' + (ok ? ' (подтверждено)' : ' (не удалось)'));
+      },
+      beforeUnmount() {
+        // виток beforeUnmount: возвращаем фокус на элемент, который открыл окно
+        const target = this.opener;
+        if (target && typeof target.focus === 'function') target.focus();
+        this.$emit('log', 'beforeUnmount окна: фокус возвращён на ' + describe(target));
+      }
+    });
+
+    app.mount('#app');
+  </script>
+</body>
+</html>
