@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Vue.js: четыре раздела на одной странице (вариант 12)</title>
+</head>
+<body style="font-family: Arial, sans-serif; max-width: 900px; margin: 20px auto; line-height: 1.45;">
+  <script src="vue.global.js"></script>
+
+  <h1>Vue.js: v-bind, v-on, v-model, v-if</h1>
+  <p>Учебное локальное приложение (вариант 12). Библиотека Vue подключена из файла рядом со страницей, Интернет не нужен.
+     Каждый раздел – отдельное приложение Vue со своими данными (data), вычисляемыми свойствами (computed) и методами (methods);
+     перед каждым разделом написано, что он показывает и что можно сделать.</p>
+  <p>Разделы:
+    <a href="#s1">1. Индикатор (v-bind)</a> |
+    <a href="#s2">2. Запрет вставки (v-on)</a> |
+    <a href="#s3">3. °C и °F (v-model)</a> |
+    <a href="#s4">4. Библиографические ссылки (v-if)</a></p>
+
+  <!-- ===================== 1. v-bind ===================== -->
+  <hr>
+  <div id="s1">
+    <h2>1. Параметрическая вставка (v-bind): индикатор meter</h2>
+    <p><b>Что это.</b> Три индикатора <code>meter</code> с общей шкалой. Ни один атрибут не записан в разметке константой:
+       <code>value</code>, <code>min</code>, <code>max</code>, <code>low</code>, <code>high</code>, <code>optimum</code>,
+       а также подсказка <code>title</code> и стиль <code>style</code> подставляются из переменных приложения через <code>v-bind</code> (сокращение «:»).
+       Значения индикаторов разные, поэтому одновременно видны три ветви оценки: «Низкое», «Оптимальное», «Высокое».</p>
+    <p><b>Что сделать.</b> Сравните индикаторы, подписи и таблицу параметров: цвет полосы, текст подписи и подсказка получены только подстановкой
+       значений переменных в атрибуты. Наведите курсор мыши на индикатор – браузер покажет подсказку со значением и оценкой
+       (её текст подставлен в атрибут <code>title</code>). Полей ввода и кнопок в разделе нет: <code>v-bind</code> передаёт значения переменных
+       в атрибуты один раз при отрисовке, поэтому состояние раздела определяется только значениями в <code>data()</code>.</p>
+
+    <p>
+      <meter :value="val1" :min="min_v" :max="max_v" :low="low_v" :high="high_v" :optimum="opt_v" :title="hint(val1)" :style="meter_style">
+        Значение: {{ val1 }}. Оценка состояния: {{ rate(val1) }}
+      </meter>
+      <span :style="label_style(val1)">Значение: {{ val1 }}. Оценка состояния: {{ rate(val1) }}</span>
+    </p>
+    <p>
+      <meter :value="val2" :min="min_v" :max="max_v" :low="low_v" :high="high_v" :optimum="opt_v" :title="hint(val2)" :style="meter_style">
+        Значение: {{ val2 }}. Оценка состояния: {{ rate(val2) }}
+      </meter>
+      <span :style="label_style(val2)">Значение: {{ val2 }}. Оценка состояния: {{ rate(val2) }}</span>
+    </p>
+    <p>
+      <meter :value="val3" :min="min_v" :max="max_v" :low="low_v" :high="high_v" :optimum="opt_v" :title="hint(val3)" :style="meter_style">
+        Значение: {{ val3 }}. Оценка состояния: {{ rate(val3) }}
+      </meter>
+      <span :style="label_style(val3)">Значение: {{ val3 }}. Оценка состояния: {{ rate(val3) }}</span>
+    </p>
+
+    <table :border="tbl_border" :cellpadding="tbl_pad" cellspacing="0">
+      <tr><th>Атрибут</th><th>Переменная</th><th>Значение</th><th>Что означает</th></tr>
+      <tr><td>value</td><td>val1, val2, val3</td><td>{{ val1 }}, {{ val2 }}, {{ val3 }}</td><td>текущие значения трёх индикаторов</td></tr>
+      <tr><td>min</td><td>min_v</td><td>{{ min_v }}</td><td>начало шкалы</td></tr>
+      <tr><td>max</td><td>max_v</td><td>{{ max_v }}</td><td>конец шкалы</td></tr>
+      <tr><td>low</td><td>low_v</td><td>{{ low_v }}</td><td>всё, что ниже, – «Низкое»</td></tr>
+      <tr><td>high</td><td>high_v</td><td>{{ high_v }}</td><td>всё, что выше, – «Высокое»</td></tr>
+      <tr><td>optimum</td><td>opt_v</td><td>{{ opt_v }}</td><td>наилучшее значение (определяет цвет полосы)</td></tr>
+    </table>
+  </div>
+
+  <!-- ===================== 2. v-on ===================== -->
+  <hr>
+  <div id="s2">
+    <h2>2. Методы и события (v-on): запрет вставки</h2>
+    <p><b>Что это.</b> В поле ниже нельзя вставить текст из буфера обмена: событие <code>paste</code> перехватывается вместе с модификатором
+       <code>.prevent</code> (<code>@paste.prevent</code> – отмена действия браузера по умолчанию), а справа выводится сообщение.</p>
+    <p><b>Что сделать.</b> 1) Скопируйте любой текст (например, выделите эту строку и нажмите Ctrl+C), затем нажмите Ctrl+V в поле – текст не вставится,
+       появится красное сообщение. 2) Наберите текст с клавиатуры – он появится, сообщение исчезнет. 3) Перетащите выделенный текст мышью в поле –
+       он вставится без сообщения.</p>
+
+    <input type="text" placeholder="Попробуйте вставить сюда текст (Ctrl+V)" size="40" @paste.prevent="on_paste" @input="on_input">
+    <span :style="msg_style">{{ message }}</span>
+    <p>Попыток вставки: {{ count }}. Последнее событие: {{ last }}.</p>
+  </div>
+
+  <!-- ===================== 3. v-model ===================== -->
+  <hr>
+  <div id="s3">
+    <h2>3. Параметрическая связка (v-model): градусы Цельсия и Фаренгейта</h2>
+    <p><b>Что это.</b> Два связанных поля. Измените одно – второе пересчитается само по формулам
+       F = C · 9/5 + 32 и C = (F − 32) · 5/9. Значения округляются до двух знаков.</p>
+    <p><b>Что сделать.</b> Введите 100 в поле °C (получится 212 °F) или −40 в поле °F (получится −40 °C – шкалы совпадают).
+       Допускается запятая (36,6). Если ввести не число, второе поле станет пустым.</p>
+
+    <p>
+      <label for="c">Температура, °C:</label>
+      <input id="c" type="text" v-model="celsius" placeholder="например, 36,6">
+    </p>
+    <p>
+      <label for="f">Температура, °F:</label>
+      <input id="f" type="text" v-model="fahrenheit" placeholder="например, 98,6">
+    </p>
+    <p>Состояние: {{ state }}</p>
+  </div>
+
+  <!-- ===================== 4. v-if ===================== -->
+  <hr>
+  <div id="s4">
+    <h2>4. Условная отрисовка (v-if): библиографическая ссылка</h2>
+    <p><b>Что это.</b> Заполните данные статьи – из них составляется библиографическая ссылка. Пять флажков включают пять вариантов оформления,
+       каждый флажок управляет только своим вариантом (<code>&lt;template v-if&gt;</code>).</p>
+    <p><b>Что сделать.</b> Поставьте один или несколько флажков – ниже появятся ссылки. Измените любое поле – ссылки обновятся.
+       В полях уже введён пример из задания.</p>
+
+    <h3>Данные статьи</h3>
+    <table cellpadding="3">
+      <tr><td>Номер по порядку:</td><td><input type="text" v-model="num" size="6" placeholder="1"></td><td><i>номер ссылки в списке литературы</i></td></tr>
+      <tr><td>Фамилия автора:</td><td><input type="text" v-model="surname" placeholder="Иванов"></td><td></td></tr>
+      <tr><td>Имя автора:</td><td><input type="text" v-model="name" placeholder="Иван"></td><td><i>в ссылке берётся первая буква</i></td></tr>
+      <tr><td>Отчество автора:</td><td><input type="text" v-model="patr" placeholder="Иванович"></td><td><i>в ссылке берётся первая буква</i></td></tr>
+      <tr><td>Название статьи:</td><td><input type="text" v-model="title" size="60"></td><td></td></tr>
+      <tr><td>Название журнала:</td><td><input type="text" v-model="journal"></td><td></td></tr>
+      <tr><td>Год выпуска:</td><td><input type="text" v-model="year" size="6" placeholder="2021"></td><td></td></tr>
+      <tr><td>Номер тома:</td><td><input type="text" v-model="vol" size="6" placeholder="21"></td><td></td></tr>
+      <tr><td>Номер выпуска:</td><td><input type="text" v-model="issue" size="6" placeholder="2"></td><td></td></tr>
+      <tr><td>Номера страниц:</td><td><input type="text" v-model="pages" size="10" placeholder="17-23"></td><td><i>через дефис: первая-последняя</i></td></tr>
+    </table>
+
+    <h3>Показать ссылку</h3>
+    <label><input type="checkbox" v-model="show1"> 1. На русском языке</label><br>
+    <label><input type="checkbox" v-model="show2"> 2. На английском языке</label><br>
+    <label><input type="checkbox" v-model="show3"> 3. Формат ГОСТ</label><br>
+    <label><input type="checkbox" v-model="show4"> 4. Формат Scopus</label><br>
+    <label><input type="checkbox" v-model="show5"> 5. Транслитерация русских данных в формат Scopus</label>
+    <p>Показано шаблонов: {{ shown }} из 5.</p>
+
+    <template v-if="show1">
+      <h4>1. Русский язык</h4>
+      <p>Автор: {{ surname }} {{ name }} {{ patr }}. Статья «{{ title }}». Журнал «{{ journal }}», {{ year }} год, том {{ vol }}, выпуск {{ issue }}, страницы {{ pages }}. Номер по порядку: {{ num }}.</p>
+    </template>
+
+    <template v-if="show2">
+      <h4>2. English</h4>
+      <p>Author: {{ surname }} {{ name }} {{ patr }}. Article title: "{{ title }}". Journal: "{{ journal }}", year {{ year }}, volume {{ vol }}, issue {{ issue }}, pages {{ pages }}. Item number: {{ num }}.</p>
+      <p><i>Подписи на английском, значения выводятся так, как введены; для полностью английского текста введите данные латиницей или откройте вариант 5.</i></p>
+    </template>
+
+    <template v-if="show3">
+      <h4>3. Формат ГОСТ</h4>
+      <p>{{ num }}. {{ surname }}, {{ initials }} {{ title }} / {{ initials }} {{ surname }} // {{ journal }}. – {{ year }}. – Т. {{ vol }}, № {{ issue }}. – С. {{ pages }}</p>
+    </template>
+
+    <template v-if="show4">
+      <h4>4. Формат Scopus</h4>
+      <p>[{{ num }}] {{ surname }} {{ initials_plain }} {{ year }} {{ title }} ({{ journal }} vol {{ vol }}) pp {{ pages_dash }}</p>
+    </template>
+
+    <template v-if="show5">
+      <h4>5. Транслитерация в формат Scopus</h4>
+      <p>[{{ num }}] {{ translit(surname) }} {{ initials_lat }} {{ year }} {{ translit(title) }} ({{ translit(journal) }} vol {{ vol }}) pp {{ pages_dash }}</p>
+    </template>
+  </div>
+
+  <hr>
+
+  <script>
+    const { createApp } = Vue
+
+    // ---------- 1. v-bind ----------
+    // Только параметрическая подстановка: обработчиков событий нет,
+    // состояние раздела целиком задаётся значениями в data().
+    createApp({
+      data() {
+        return {
+          val1: 15, val2: 50, val3: 85,                     // значения трёх индикаторов (атрибут value)
+          min_v: 0, max_v: 100, low_v: 30, high_v: 70, opt_v: 50,  // общая шкала (min, max, low, high, optimum)
+          meter_style: 'width: 400px; height: 30px; vertical-align: middle;',
+          tbl_border: 1, tbl_pad: 4
+        }
+      },
+      methods: {
+        rate(v) { return v < this.low_v ? 'Низкое' : v > this.high_v ? 'Высокое' : 'Оптимальное' },
+        hint(v) { return 'Значение: ' + v + ' из ' + this.max_v + '. Оценка состояния: ' + this.rate(v) },
+        label_style(v) {
+          return 'margin-left: 12px; font-weight: bold; color: ' + (this.rate(v) === 'Оптимальное' ? 'green' : '#b8860b') + ';'
+        }
+      }
+    }).mount('#s1')
+
+    // ---------- 2. v-on ----------
+    createApp({
+      data() {
+        return {
+          message: '', count: 0, last: 'пока ничего не было',
+          msg_style: 'color: red; margin-left: 10px;'
+        }
+      },
+      methods: {
+        // вызывается по событию paste; модификатор .prevent уже отменил вставку
+        on_paste() {
+          this.count++
+          this.last = 'вставка заблокирована'
+          this.message = 'Вставка заблокирована. Введите текст вручную'
+        },
+        // вызывается по событию input: набор с клавиатуры или перетаскивание мышью
+        on_input() {
+          this.last = 'текст введён (вставка не использовалась)'
+          this.message = ''
+        }
+      }
+    }).mount('#s2')
+
+    // ---------- 3. v-model ----------
+    createApp({
+      data() {
+        return { src: { from: 'c', text: '0' } }      // какое поле изменено последним и какой текст в нём набран
+      },
+      computed: {
+        celsius: {
+          get() { return this.src.from === 'c' ? this.src.text : this.fmt((this.to_num(this.src.text) - 32) * 5 / 9) },
+          set(v) { this.src = { from: 'c', text: v } }
+        },
+        fahrenheit: {
+          get() { return this.src.from === 'f' ? this.src.text : this.fmt(this.to_num(this.src.text) * 9 / 5 + 32) },
+          set(v) { this.src = { from: 'f', text: v } }
+        },
+        state() {
+          const c = this.to_num(this.celsius)
+          if (isNaN(c)) return 'введите число'
+          return c < 0 ? 'ниже точки замерзания воды' : c > 100 ? 'выше точки кипения воды' : 'жидкая вода (от 0 до 100 °C)'
+        }
+      },
+      methods: {
+        to_num(t) { const s = String(t).trim().replace(',', '.'); return s === '' ? NaN : Number(s) },
+        fmt(x) { return isNaN(x) ? '' : String(Math.round(x * 100) / 100) }
+      }
+    }).mount('#s3')
+
+    // ---------- 4. v-if ----------
+    createApp({
+      data() {
+        return {
+          num: '1', surname: 'Баранов', name: 'Леонид', patr: 'Аронович',
+          title: 'Интеллектуальное централизованное управление движением внеуличного городского железнодорожного транспорта в условиях интенсивного движения',
+          journal: 'Надежность', year: '2021', vol: '21', issue: '2', pages: '17-23',
+          show1: false, show2: false, show3: false, show4: false, show5: false,
+          map: { 'а':'a','б':'b','в':'v','г':'g','д':'d','е':'e','ё':'yo','ж':'zh','з':'z','и':'i','й':'y','к':'k','л':'l','м':'m','н':'n','о':'o','п':'p','р':'r','с':'s','т':'t','у':'u','ф':'f','х':'kh','ц':'ts','ч':'ch','ш':'sh','щ':'shch','ъ':'','ы':'y','ь':'','э':'e','ю':'yu','я':'ya' }
+        }
+      },
+      computed: {
+        shown() { return [this.show1, this.show2, this.show3, this.show4, this.show5].filter(Boolean).length },
+        initials() { return [this.first(this.name), this.first(this.patr)].filter(Boolean).map(c => c + '.').join(' ') },
+        initials_plain() { return [this.first(this.name), this.first(this.patr)].filter(Boolean).join(' ') },
+        initials_lat() { return [this.first(this.translit(this.name)), this.first(this.translit(this.patr))].filter(Boolean).join(' ') },
+        pages_dash() { return this.pages.replace(/\s*-\s*/, '–') }
+      },
+      methods: {
+        first(s) { return s.trim() ? s.trim()[0].toUpperCase() : '' },
+        translit(s) {
+          let r = ''
+          for (const ch of s) {
+            const low = ch.toLowerCase()
+            if (low in this.map) { const t = this.map[low]; r += ch !== low ? t.charAt(0).toUpperCase() + t.slice(1) : t } else r += ch
+          }
+          return r
+        }
+      }
+    }).mount('#s4')
+  </script>
+</body>
+</html>
